@@ -218,14 +218,21 @@
     padding:.05em .4em;
   }
   @media (max-width:560px){
-    .overlay{ padding:.55rem; }
-    .overlay .panel{ padding:.8rem 1rem .9rem; max-height:100%; overflow:auto; }
-    .overlay h2{ font-size:1.25rem; margin-bottom:.15rem; }
-    .overlay .final{ font-size:.95rem; margin:.3rem 0 0; }
-    .overlay p{ font-size:.92rem; }
-    .overlay .btns{ margin-top:.65rem; gap:.55rem; }
-    .overlay .run-btn{ padding:.6rem 1.05rem; font-size:.88rem; }
-    .overlay .chip-btn{ padding:.4rem .75rem; font-size:.88rem; }
+    .overlay{ padding:.45rem; }
+    .overlay .panel{
+      width:100%; max-width:100%;
+      padding:.65rem .8rem .8rem; max-height:100%; overflow:auto;
+    }
+    .overlay h2{ font-size:1.2rem; line-height:1.15; margin-bottom:.1rem; }
+    .overlay .final{ font-size:.92rem; margin:.25rem 0 0; }
+    .overlay p{ font-size:.9rem; line-height:1.3; margin:.15rem 0; }
+    /* Keep both actions on one row: wrapping them stacks the panel
+       taller than the game stage and clips the second button. */
+    .overlay .btns{ margin-top:.6rem; gap:.5rem; flex-wrap:nowrap; width:100%; }
+    .overlay .btns > button{
+      flex:1 1 0; min-width:0; justify-content:center; white-space:nowrap;
+      padding:.55rem .35rem; font-size:clamp(.72rem, 3.6vw, .88rem);
+    }
   }
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{ animation-duration:.01ms !important; transition-duration:.01ms !important; }
