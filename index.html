@@ -1,0 +1,1132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Dinosaur Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --cream:#f5efe0;
+    --cream-2:#efe6d0;
+    --ink:#1e4634;
+    --ink-soft:#4a6b58;
+    --ink-faint:#8aa392;
+    --accent:#c96f3b;
+    --card:#fbf7ea;
+    --ease-out:cubic-bezier(.22,1,.36,1);
+    --ease-settle:cubic-bezier(.2,1.45,.32,1);
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:
+      radial-gradient(120% 90% at 50% 0%, #faf4e3 0%, var(--cream) 55%, var(--cream-2) 100%);
+    color:var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height:100dvh;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    -webkit-tap-highlight-color: transparent;
+  }
+  button{ font:inherit; color:inherit; cursor:pointer; min-height:2.75rem; }
+  button:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
+
+  .wrap{ max-width:980px; margin:0 auto; padding:14px 16px 28px; }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    max-width:920px; margin:0 auto; min-height:48px;
+  }
+  .topbar .kicker{
+    font-family:"Silkscreen", ui-monospace, monospace;
+    font-size:.78rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft);
+  }
+  .icon-btn{
+    width:48px; height:48px; display:grid; place-items:center;
+    background:transparent; border:2px solid transparent; border-radius:12px;
+    transition: border-color .18s var(--ease-out), transform .18s var(--ease-settle);
+  }
+  .icon-btn:hover{ border-color:rgba(30,70,52,.35); }
+  .icon-btn:active{ transform:scale(.92); }
+  .icon-btn svg{ width:24px; height:24px; }
+
+  /* ---------- picker ---------- */
+  #picker{ text-align:center; }
+  .dino-name{
+    font-family:"Silkscreen", ui-monospace, monospace; font-weight:700;
+    font-size:clamp(1.9rem, 7.5vw, 3.5rem); line-height:1.05;
+    margin:.35rem 0 .1rem; letter-spacing:.01em; text-wrap:balance;
+  }
+  .dino-desc{
+    font-family:Georgia, "Times New Roman", serif; font-style:italic;
+    font-size:clamp(1.05rem, 3.4vw, 1.3rem); color:var(--ink-soft); margin:0 0 .4rem;
+  }
+  .stage{
+    width:min(94vw, 600px); margin:0 auto; position:relative;
+  }
+  .stage canvas{
+    display:block; width:100%; height:auto;
+    image-rendering:pixelated; image-rendering:crisp-edges;
+    touch-action:pan-y;
+  }
+  .size-row{
+    display:flex; align-items:center; justify-content:center; gap:1.1rem;
+    margin-top:.15rem;
+  }
+  .arrow-btn{
+    width:56px; height:56px; display:grid; place-items:center;
+    background:var(--card); border:3px solid var(--ink); border-radius:14px;
+    box-shadow:0 4px 0 var(--ink);
+    transition:transform .16s var(--ease-settle), box-shadow .16s var(--ease-out), background .16s;
+  }
+  .arrow-btn:hover{ background:#fffdf4; }
+  .arrow-btn:active{ transform:translateY(4px); box-shadow:0 0 0 var(--ink); }
+  .arrow-btn svg{ width:26px; height:26px; }
+  .dino-size{
+    font-family:"Silkscreen", ui-monospace, monospace;
+    font-size:clamp(1.05rem, 4vw, 1.4rem); min-width:8.5ch; text-align:center;
+  }
+  .dots{ display:flex; gap:.5rem; justify-content:center; margin:.85rem 0 0; }
+  .dot{
+    width:36px; height:36px; padding:0; background:none; border:none;
+    display:grid; place-items:center;
+  }
+  .dot i{
+    width:10px; height:10px; border-radius:3px; display:block;
+    background:rgba(30,70,52,.22);
+    transition:background .25s var(--ease-out), transform .3s var(--ease-settle);
+  }
+  .dot[aria-current="true"] i{ background:var(--ink); transform:scale(1.35) rotate(45deg); }
+
+  .stats{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1.1rem;
+    margin:1rem auto 0; width:min(94vw,560px);
+  }
+  .stat{ text-align:left; min-width:0; }
+  .stat label{
+    display:block; font-size:.68rem; font-weight:700; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--ink-soft); margin-bottom:.3rem;
+  }
+  .bar{ height:10px; border:2px solid var(--ink); border-radius:5px; background:rgba(30,70,52,.08); overflow:hidden; }
+  .bar i{
+    display:block; height:100%; width:0; background:var(--ink);
+    transition:width .55s var(--ease-settle);
+  }
+  .run-btn{
+    margin:1.4rem auto 0; display:inline-flex; align-items:center; gap:.6rem;
+    background:var(--ink); color:var(--cream); border:3px solid var(--ink);
+    border-radius:16px; padding:.95rem 1.9rem;
+    font-family:"Silkscreen", ui-monospace, monospace; font-size:1.05rem;
+    box-shadow:0 6px 0 rgba(30,70,52,.45);
+    transition:transform .16s var(--ease-settle), box-shadow .16s var(--ease-out), background .16s;
+  }
+  .run-btn:hover{ background:#26573f; }
+  .run-btn:active{ transform:translateY(5px); box-shadow:0 1px 0 rgba(30,70,52,.45); }
+  .picker-hint{ color:var(--ink-faint); font-size:.85rem; margin:.9rem 0 0; }
+
+  /* ---------- game ---------- */
+  #game{ display:none; }
+  #game.on{ display:block; }
+  #picker.off{ display:none; }
+  .game-head{
+    display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+    max-width:920px; margin:.2rem auto .6rem;
+  }
+  .chip-btn{
+    display:inline-flex; align-items:center; gap:.45rem;
+    background:var(--card); border:3px solid var(--ink); border-radius:12px;
+    padding:.45rem .9rem; font-weight:700; font-size:.92rem;
+    box-shadow:0 4px 0 var(--ink);
+    transition:transform .16s var(--ease-settle), box-shadow .16s var(--ease-out);
+  }
+  .chip-btn:active{ transform:translateY(4px); box-shadow:0 0 0 var(--ink); }
+  .chip-btn svg{ width:18px; height:18px; }
+  .score-box{
+    font-family:"Silkscreen", ui-monospace, monospace; text-align:right; line-height:1.25;
+  }
+  .score-box .score{ font-size:1.45rem; display:inline-block; }
+  .score-box .score.pop{ animation:pop .35s var(--ease-settle); }
+  @keyframes pop{ 40%{ transform:scale(1.22); color:var(--accent);} }
+  .score-box .best{ font-size:.78rem; color:var(--ink-soft); letter-spacing:.08em; }
+  .game-stage{
+    position:relative; width:min(96vw, 920px); margin:0 auto;
+    border:3px solid var(--ink); border-radius:18px; overflow:hidden;
+    background:var(--cream); box-shadow:0 8px 0 rgba(30,70,52,.22);
+  }
+  .game-stage canvas{
+    display:block; width:100%; height:auto;
+    image-rendering:pixelated; image-rendering:crisp-edges;
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  .overlay{
+    position:absolute; inset:0; display:grid; place-items:center;
+    padding:1rem; text-align:center;
+  }
+  .overlay[hidden]{ display:none; }
+  .overlay .panel{
+    background:rgba(251,247,234,.94); border:3px solid var(--ink); border-radius:18px;
+    padding:1.3rem 1.7rem 1.5rem; box-shadow:0 6px 0 rgba(30,70,52,.4);
+    animation:panel-in .45s var(--ease-settle);
+    max-width:min(92%, 420px);
+  }
+  @keyframes panel-in{ from{ transform:translateY(26px) scale(.94); opacity:0; } }
+  .overlay h2{
+    font-family:"Silkscreen", ui-monospace, monospace; margin:0 0 .35rem;
+    font-size:clamp(1.4rem, 5.5vw, 2rem);
+  }
+  .overlay p{ margin:.25rem 0; color:var(--ink-soft); }
+  .overlay .final{
+    font-family:"Silkscreen", ui-monospace, monospace; color:var(--ink);
+    font-size:1.15rem; margin:.5rem 0 .1rem;
+  }
+  .overlay .btns{ display:flex; gap:.7rem; justify-content:center; flex-wrap:wrap; margin-top:1rem; }
+  .overlay .run-btn{ margin:0; padding:.75rem 1.4rem; font-size:.95rem; }
+  .ready-pill{
+    position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+    background:rgba(30,70,52,.92); color:var(--cream);
+    font-family:"Silkscreen", ui-monospace, monospace; font-size:.82rem;
+    padding:.55rem 1.05rem; border-radius:999px; white-space:nowrap;
+    animation:bob 1.6s ease-in-out infinite; pointer-events:none;
+    max-width:94%; overflow:hidden; text-overflow:ellipsis;
+  }
+  .ready-pill[hidden]{ display:none; }
+  @keyframes bob{ 50%{ transform:translateX(-50%) translateY(-5px);} }
+
+  .touch-row{
+    display:flex; gap:.8rem; justify-content:center; max-width:920px;
+    margin:.9rem auto 0;
+  }
+  .touch-btn{
+    flex:1; max-width:300px; padding:1rem .5rem;
+    background:var(--card); border:3px solid var(--ink); border-radius:16px;
+    font-family:"Silkscreen", ui-monospace, monospace; font-size:1rem;
+    box-shadow:0 5px 0 var(--ink); touch-action:none; user-select:none; -webkit-user-select:none;
+    transition:transform .12s var(--ease-out), box-shadow .12s var(--ease-out), background .12s;
+  }
+  .touch-btn.held, .touch-btn:active{
+    transform:translateY(5px); box-shadow:0 0 0 var(--ink); background:#e9dfc4;
+  }
+  .game-hint{ text-align:center; color:var(--ink-faint); font-size:.85rem; margin:.8rem 0 0; }
+  kbd{
+    font-family:ui-monospace, monospace; font-size:.78em; background:var(--card);
+    border:1.5px solid rgba(30,70,52,.4); border-bottom-width:3px; border-radius:5px;
+    padding:.05em .4em;
+  }
+  @media (max-width:560px){
+    .overlay{ padding:.55rem; }
+    .overlay .panel{ padding:.8rem 1rem .9rem; max-height:100%; overflow:auto; }
+    .overlay h2{ font-size:1.25rem; margin-bottom:.15rem; }
+    .overlay .final{ font-size:.95rem; margin:.3rem 0 0; }
+    .overlay p{ font-size:.92rem; }
+    .overlay .btns{ margin-top:.65rem; gap:.55rem; }
+    .overlay .run-btn{ padding:.6rem 1.05rem; font-size:.88rem; }
+    .overlay .chip-btn{ padding:.4rem .75rem; font-size:.88rem; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{ animation-duration:.01ms !important; transition-duration:.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <span class="kicker" id="kicker">Choose your dinosaur</span>
+    <button class="icon-btn" id="muteBtn" aria-label="Mute sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"></path>
+        <g id="soundWaves"><path d="M15.5 9.5a4 4 0 0 1 0 5"></path><path d="M18 7a7.5 7.5 0 0 1 0 10"></path></g>
+        <g id="soundOff" style="display:none"><path d="M15 9.5l6 5M21 9.5l-6 5"></path></g>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ================= PICKER ================= -->
+  <section id="picker" aria-label="Dinosaur picker">
+    <h1 class="dino-name" id="dinoName">Tyrannosaurus</h1>
+    <p class="dino-desc" id="dinoDesc">Top predator</p>
+
+    <div class="stage" id="stage">
+      <canvas id="pickerCanvas" width="360" height="240" aria-label="Pixel-art dinosaur preview"></canvas>
+    </div>
+
+    <div class="size-row">
+      <button class="arrow-btn" id="prevBtn" aria-label="Previous dinosaur">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg>
+      </button>
+      <div class="dino-size" id="dinoSize">12 m long</div>
+      <button class="arrow-btn" id="nextBtn" aria-label="Next dinosaur">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l8 8-8 8"/></svg>
+      </button>
+    </div>
+
+    <div class="dots" id="dots" role="tablist" aria-label="Dinosaurs"></div>
+
+    <div class="stats" aria-label="Dinosaur stats">
+      <div class="stat"><label>Speed</label><div class="bar"><i id="statSpeed"></i></div></div>
+      <div class="stat"><label>Jump</label><div class="bar"><i id="statJump"></i></div></div>
+      <div class="stat"><label>Weight</label><div class="bar"><i id="statWeight"></i></div></div>
+    </div>
+
+    <button class="run-btn" id="startBtn">Run with Tyrannosaurus
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg>
+    </button>
+    <p class="picker-hint">Swipe or use <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to browse &middot; <kbd>Enter</kbd> to run</p>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="game" aria-label="Dinosaur runner game">
+    <div class="game-head">
+      <button class="chip-btn" id="backBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg>
+        Dinosaurs
+      </button>
+      <button class="chip-btn" id="pauseBtn" aria-label="Pause game">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.5"/></svg>
+        Pause
+      </button>
+      <div class="score-box">
+        <span class="score" id="scoreEl">00000</span><br>
+        <span class="best" id="bestEl">BEST 00000</span>
+      </div>
+    </div>
+
+    <div class="game-stage" id="gameStage">
+      <canvas id="gameCanvas" width="480" height="320" aria-label="Endless runner game canvas"></canvas>
+      <div class="ready-pill" id="readyPill">Tap, click, or press Space to run</div>
+      <div class="overlay" id="overlay" hidden>
+        <div class="panel">
+          <h2 id="overlayTitle">Game over</h2>
+          <p class="final" id="overlayScore"></p>
+          <p id="overlayMsg"></p>
+          <div class="btns">
+            <button class="run-btn" id="againBtn">Run again</button>
+            <button class="chip-btn" id="changeBtn">Change dinosaur</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="touch-row">
+      <button class="touch-btn" id="duckBtn" aria-label="Duck (hold)">&#9660; DUCK</button>
+      <button class="touch-btn" id="jumpBtn" aria-label="Jump">JUMP &#9650;</button>
+    </div>
+    <p class="game-hint"><kbd>Space</kbd> / <kbd>&uarr;</kbd> jump &middot; <kbd>&darr;</kbd> duck &middot; <kbd>P</kbd> pause &middot; swipe down to duck</p>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Dino Runner — pixel-art picker + endless runner.
+   Sprites are drawn in code on low-res canvases and scaled up
+   with image-rendering:pixelated for chunky pixels.
+   ============================================================ */
+var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- dinosaur roster ----------------
+   mass: drives anticipation time, squash depth, gravity feel.
+   jumpVel / gravMul / speedMul: gameplay tuning.
+   h: sprite height in local units, w: hitbox width factor. */
+var DINOS = [
+  { id:"trex", name:"Tyrannosaurus", desc:"Top predator", size:"12 m long",
+    stats:{speed:3, jump:3, weight:5}, mass:1.0, jumpVel:640, gravMul:1.06, speedMul:1.0,
+    h:66, hitW:52, pickerScale:2.05, runnerScale:0.98,
+    pal:{main:"#558052", dark:"#38603f", belly:"#d9c98a", accent:"#7ba05b", detail:"#2c4a32"} },
+  { id:"tri", name:"Triceratops", desc:"Three-horned grazer", size:"9 m long",
+    stats:{speed:3, jump:2, weight:4}, mass:0.85, jumpVel:615, gravMul:1.02, speedMul:0.98,
+    h:56, hitW:58, pickerScale:2.05, runnerScale:1.02,
+    pal:{main:"#5f8f7b", dark:"#43705e", belly:"#cfe0c8", accent:"#d9a441", detail:"#2e4f42"} },
+  { id:"stego", name:"Stegosaurus", desc:"Plated plant-eater", size:"9 m long",
+    stats:{speed:2, jump:2, weight:4}, mass:0.85, jumpVel:610, gravMul:1.0, speedMul:0.96,
+    h:56, hitW:60, pickerScale:2.05, runnerScale:1.02,
+    pal:{main:"#b56545", dark:"#8f4c32", belly:"#e6c39a", accent:"#e0b15c", detail:"#63351f"} },
+  { id:"raptor", name:"Velociraptor", desc:"Swift pack hunter", size:"2 m long",
+    stats:{speed:5, jump:5, weight:1}, mass:0.35, jumpVel:700, gravMul:0.92, speedMul:1.08,
+    h:58, hitW:44, pickerScale:2.1, runnerScale:1.0,
+    pal:{main:"#c98a3d", dark:"#a06a28", belly:"#eed9ae", accent:"#3e7d74", detail:"#6e4a1a"} },
+  { id:"brachio", name:"Brachiosaurus", desc:"Towering treetop browser", size:"22 m long",
+    stats:{speed:2, jump:2, weight:5}, mass:1.15, jumpVel:600, gravMul:1.1, speedMul:0.94,
+    h:90, hitW:56, pickerScale:1.62, runnerScale:0.72,
+    pal:{main:"#6b8cae", dark:"#4d6c8c", belly:"#c9d8e4", accent:"#93b4cc", detail:"#33506b"} },
+  { id:"anky", name:"Ankylosaurus", desc:"Tank with a club", size:"8 m long",
+    stats:{speed:2, jump:3, weight:5}, mass:1.0, jumpVel:625, gravMul:1.04, speedMul:0.95,
+    h:42, hitW:62, pickerScale:2.2, runnerScale:1.22,
+    pal:{main:"#8a7a5c", dark:"#655842", belly:"#cbba96", accent:"#a08b62", detail:"#453c2c"} }
+];
+
+var INK = "#1e4634", CREAM = "#f5efe0";
+
+/* ============================================================
+   Sprite drawing. Local coords: origin at ground centre,
+   +x faces right (direction of travel), -y is up.
+   ============================================================ */
+function drawDino(ctx, sp, x, groundY, scale, o){
+  o = o || {};
+  var phase   = (o.phase === undefined ? null : o.phase); // null = standing idle
+  var duck    = o.duck || 0;
+  var air     = !!o.airborne;
+  var blink   = !!o.blink;
+  var dead    = !!o.dead;
+  var sway    = o.sway || 0;              // tail follow-through offset
+  var breath  = o.breath || 0;            // idle breathing 0..1
+  var headBob = o.headBob || 0;
+  var squashY = (o.squashY === undefined ? 1 : o.squashY) * (1 - duck*0.30) * (1 + breath*0.018);
+  var squashX = (o.squashX === undefined ? 1 : o.squashX) * (1 + duck*0.07);
+  var C = o.silhouette
+    ? {main:INK, dark:INK, belly:INK, accent:INK, detail:INK, eye:INK, light:INK}
+    : {main:sp.pal.main, dark:sp.pal.dark, belly:sp.pal.belly, accent:sp.pal.accent,
+       detail:sp.pal.detail, eye:"#20301f", light:"#fff8e6"};
+
+  ctx.save();
+  if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+  ctx.translate(x, groundY);
+  if (o.tilt) ctx.rotate(o.tilt);
+  ctx.scale(scale*squashX, scale*squashY);
+
+  function E(cx,cy,rx,ry,col,rot){ ctx.fillStyle=col; ctx.beginPath();
+    ctx.ellipse(cx,cy,Math.max(rx,.1),Math.max(ry,.1),rot||0,0,Math.PI*2); ctx.fill(); }
+  function R(rx,ry,w,h,col){ ctx.fillStyle=col; ctx.fillRect(rx,ry,w,h); }
+  function P(pts,col){ ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+    for(var i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]); ctx.closePath(); ctx.fill(); }
+  function L(x1,y1,x2,y2,w,col){ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.lineCap="square";
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+  function eye(ex,ey){
+    if (dead){ L(ex-2.4,ey-2.4,ex+2.4,ey+2.4,1.8,C.eye); L(ex+2.4,ey-2.4,ex-2.4,ey+2.4,1.8,C.eye); }
+    else if (blink){ L(ex-2.4,ey,ex+2.4,ey,1.8,C.eye); }
+    else { E(ex,ey,2.3,2.7,C.eye); if(!o.silhouette) R(ex+0.4,ey-1.8,1.3,1.3,C.light); }
+  }
+  /* One leg. phaseOff staggers the gait; stride/lift in local units. */
+  function leg(hipX,hipY,len,thick,col,phaseOff,stride){
+    var fx, fy, kx, ky;
+    if (air){
+      fx = hipX - 7; fy = -len*0.38; kx = hipX + 5; ky = hipY + len*0.45;
+    } else if (phase === null){
+      fx = hipX + 1; fy = 0; kx = hipX + 3.5; ky = hipY + len*0.55;
+    } else {
+      var ph = phase + phaseOff;
+      fx = hipX + Math.sin(ph)*stride;
+      fy = -Math.max(0, Math.cos(ph)) * (stride*0.62);
+      kx = (hipX+fx)/2 + 4.5; ky = hipY + len*0.52 - Math.max(0,Math.cos(ph))*2;
+      if (fy > -0.5) fy = 0;
+    }
+    L(hipX,hipY,kx,ky,thick,col);
+    L(kx,ky,fx,Math.min(fy,-1),thick*0.72,col);
+    R(fx-2.5, fy-3, 10, 3.2, col);              // foot, toes forward
+  }
+  function arm(sx,sy,len,col,swing){
+    var ex = sx + 3 + swing, ey = sy + len*0.55;
+    L(sx,sy,ex,ey,3.4,col);
+    L(ex,ey,ex+4.5,ey+len*0.42,2.6,col);
+    R(ex+4, ey+len*0.42-1, 3.4, 1.8, col);      // claws
+  }
+  var runSwing = phase===null ? 0 : Math.sin(phase)*3;
+  var hb = headBob;                              // head lags the body
+
+  switch(sp.id){
+  case "trex": {
+    /* tail with follow-through sway */
+    P([[-14,-40],[-54,-26+sway],[-50,-20+sway],[-14,-22]], C.main);
+    P([[-30,-33+sway*.6],[-54,-26+sway],[-30,-25+sway*.6]], C.dark);
+    leg(-9,-24,24,8.5,C.dark,Math.PI,11);        // far leg
+    E(-1,-35,25,15.5,C.main,-0.14);              // body
+    E(3,-29,17,10,C.belly,-0.14);                // belly
+    P([[-16,-47],[6,-52],[14,-44],[-6,-42]], C.accent); // back ridge
+    leg(4,-24,24,9.5,C.main,0,11);               // near leg
+    arm(15,-34,11,C.dark,-runSwing*.5);
+    /* head */
+    var hx=27, hy=-54+hb;
+    E(hx,hy,15,11,C.main,-0.06);
+    R(hx+6,hy-6,17,10,C.main);                   // snout
+    R(hx+6,hy+3,16,3,C.dark);                    // mouth line
+    var jawDrop = air ? 4 : (dead ? 5 : 1.5);
+    R(hx+5,hy+5+jawDrop*.6,15,4.5,C.main);       // jaw
+    for(var t=0;t<4;t++) P([[hx+9+t*4,hy+4],[hx+11+t*4,hy+4],[hx+10+t*4,hy+8]], C.light); // teeth
+    E(hx+2,hy-8,7,4.5,C.accent);                 // brow ridge
+    eye(hx+3,hy-4);
+    R(hx+17,hy-5,2.4,2.4,C.detail);              // nostril
+    break; }
+  case "tri": {
+    P([[-24,-34],[-46,-22+sway],[-24,-18]], C.main);            // tail
+    leg(-17,-18,18,8,C.dark,Math.PI,8);
+    leg(15,-18,18,8,C.dark,0,8);
+    E(-2,-27,29,16,C.main);                                     // body
+    E(0,-21,20,10,C.belly);
+    E(-12,-36,10,6,C.accent); E(6,-38,8,5,C.accent);            // back patches
+    leg(-9,-18,18,9,C.main,0,8);
+    leg(21,-18,18,9,C.main,Math.PI,8);
+    /* frill + head */
+    var fx2=25, fy2=-36+hb;
+    E(fx2,fy2,14.5,16.5,C.accent);
+    E(fx2+1.5,fy2,11.5,13.5,C.main);
+    for(var s=0;s<5;s++){ var a=-1.2+s*0.6;
+      P([[fx2+Math.cos(a)*13,fy2+Math.sin(a)*15],[fx2+Math.cos(a)*17,fy2+Math.sin(a)*19],
+         [fx2+Math.cos(a+.32)*13,fy2+Math.sin(a+.32)*15]], C.accent); }
+    E(fx2+11,fy2+8,12,9.5,C.main);                              // face
+    P([[fx2+19,fy2+10],[fx2+27,fy2+13],[fx2+19,fy2+16]], C.dark); // beak
+    P([[fx2+12.5,fy2-2],[fx2+17.5,fy2-2],[fx2+15,fy2-16]], C.accent); // brow horn
+    P([[fx2+19.5,fy2+4],[fx2+24.5,fy2+5],[fx2+22.5,fy2-5]], C.accent);// nose horn
+    eye(fx2+10,fy2+4);
+    break; }
+  case "stego": {
+    P([[-22,-36],[-60,-25+sway],[-22,-20]], C.main); // tail
+    /* tail spikes */
+    P([[-52,-29+sway],[-61,-38+sway],[-46,-25+sway]], C.accent);
+    P([[-50,-22+sway],[-60,-16+sway],[-45,-19+sway]], C.accent);
+    leg(-17,-17,17,8,C.dark,Math.PI,7.5);
+    leg(15,-17,17,8,C.dark,0,7.5);
+    E(-1,-27,30,15.5,C.main,-0.05);                             // body
+    E(1,-21,20,9.5,C.belly);
+    /* back plates, alternating heights */
+    var plates=[[-24,10],[-14,15],[-3,17],[8,15],[18,11]];
+    for(var p=0;p<plates.length;p++){
+      var px=plates[p][0], ph2=plates[p][1], py=-38+Math.abs(px)*0.16;
+      P([[px-6,py],[px,py-ph2],[px+6,py]], p%2?C.accent:C.dark);
+      P([[px-6,py],[px,py-ph2],[px,py]], C.accent);
+    }
+    leg(-9,-17,17,9,C.main,0,7.5);
+    leg(21,-17,17,9,C.main,Math.PI,7.5);
+    var sx2=33, sy2=-20+hb;                                     // low head
+    E(sx2,sy2,10.5,6.5,C.main,0.25);
+    P([[sx2+7,sy2+1],[sx2+15,sy2+4],[sx2+7,sy2+6]], C.dark);   // beak
+    eye(sx2+2,sy2-2);
+    break; }
+  case "raptor": {
+    /* stiff balancing tail */
+    P([[-13,-38],[-56,-40+sway],[-55,-34+sway],[-13,-29]], C.main);
+    for(var st=0;st<3;st++) R(-44+st*11,-40+sway*(1-st*.25),4,8,C.dark); // tail stripes
+    P([[-56,-40+sway],[-64,-46+sway],[-60,-33+sway]], C.accent);        // feather tuft
+    leg(-7,-25,25,6,C.dark,Math.PI,13);
+    E(0,-33,23,10.5,C.main,-0.18);                              // slim body
+    E(4,-29,15,6.5,C.belly,-0.18);
+    for(var bs=0;bs<4;bs++) R(-14+bs*8,-43+bs*1.4,3.6,7,C.dark); // back stripes
+    leg(3,-25,25,6.8,C.main,0,13);
+    /* sickle claw on near foot hint */
+    arm(13,-33,13,C.dark,runSwing*.7);
+    arm(9,-31,12,C.main,-runSwing*.7);
+    var rx=27, ry=-49+hb;
+    L(14,-40,rx-4,ry+4,8,C.main);                               // neck
+    E(rx,ry,11.5,7,C.main,-0.1);                                // head
+    P([[rx+7,ry-3],[rx+19,ry+1],[rx+7,ry+4]], C.main);          // snout
+    R(rx+7,ry+3,11,2,C.dark);
+    P([[rx-8,ry-5],[rx-15,ry-13],[rx-2,ry-8]], C.accent);       // crest feathers
+    P([[rx-4,ry-7],[rx-7,ry-16],[rx+3,ry-9]], C.accent);
+    eye(rx+2,ry-2);
+    break; }
+  case "brachio": {
+    P([[-24,-46],[-58,-28+sway],[-54,-21+sway],[-24,-28]], C.main); // tail
+    leg(-19,-25,25,9,C.dark,Math.PI,7);
+    leg(13,-27,27,9,C.dark,0,7);
+    E(-3,-39,29,17.5,C.main,-0.1);                              // body
+    E(-1,-32,20,11,C.belly,-0.1);
+    E(-16,-48,7,5,C.accent); E(2,-52,6,4.5,C.accent); E(-26,-40,5,4,C.accent); // spots
+    leg(-11,-25,25,10,C.main,0,7);
+    leg(20,-27,27,10,C.main,Math.PI,7);
+    /* long neck, head lags with bob */
+    var nx=40+hb*.6, ny=-82+hb;
+    L(15,-48,nx-5,ny+6,13,C.main);
+    L(18,-44,nx-2,ny+8,7,C.belly);
+    E(nx,ny,9.5,6.5,C.main,-0.15);                              // head
+    E(nx-1,ny-6,5,4,C.accent);                                  // crest bump
+    P([[nx+6,ny-2],[nx+14,ny+1],[nx+6,ny+4]], C.main);          // muzzle
+    eye(nx+2,ny-2);
+    break; }
+  case "anky": {
+    /* club tail */
+    P([[-26,-27],[-50,-25+sway],[-50,-18+sway],[-26,-15]], C.main);
+    E(-54,-21+sway,9.5,8,C.dark);                               // club
+    E(-57,-24+sway,4,3.4,C.accent);
+    leg(-19,-14,14,8,C.dark,Math.PI,6.5);
+    leg(16,-14,14,8,C.dark,0,6.5);
+    E(-1,-21,33,14.5,C.main);                                   // wide body
+    E(0,-15,23,8.5,C.belly);
+    /* armour bumps in rows */
+    var rows=[[-24,-31],[-12,-34],[0,-35],[12,-34],[23,-31],
+              [-18,-26],[-6,-28],[6,-28],[17,-26]];
+    for(var b=0;b<rows.length;b++) E(rows[b][0],rows[b][1],5.6,4.4, b%2?C.dark:C.accent);
+    leg(-11,-14,14,9,C.main,0,6.5);
+    leg(23,-14,14,9,C.main,Math.PI,6.5);
+    var ax=34, ay=-19+hb;                                       // low wide head
+    E(ax,ay,11.5,8,C.main);
+    P([[ax-6,ay-6],[ax-13,ay-11],[ax-3,ay-2]], C.dark);         // side horn
+    P([[ax+8,ay-4],[ax+16,ay-1],[ax+8,ay+3]], C.dark);          // beak
+    E(ax+1,ay-7,6,3.6,C.accent);
+    eye(ax+3,ay-2);
+    break; }
+  }
+  ctx.restore();
+}
+
+/* soft elliptical ground shadow; shrinks & fades with height */
+function groundShadow(ctx, x, groundY, baseW, heightAbove){
+  var k = Math.max(0.35, 1 - heightAbove/190);
+  ctx.save();
+  ctx.globalAlpha = 0.20*k + 0.04;
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.ellipse(x, groundY+5, baseW*k, 5.5*k+1.5, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+function grassTuft(ctx, x, y, s, col){
+  ctx.fillStyle = col || "rgba(30,70,52,.55)";
+  ctx.fillRect(x, y-7*s, 2.4*s, 7*s);
+  ctx.fillRect(x-4*s, y-5*s, 2.2*s, 5*s);
+  ctx.fillRect(x+4.4*s, y-5.6*s, 2.2*s, 5.6*s);
+}
+
+/* ============================================================
+   Sound — tiny synthesized Web Audio, init on first gesture.
+   ============================================================ */
+var audio = { ctx:null, muted:false,
+  init:function(){
+    if (this.ctx) { if (this.ctx.state==="suspended") this.ctx.resume(); return; }
+    try { this.ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){}
+  },
+  tone:function(f0,f1,dur,type,vol){
+    if (!this.ctx || this.muted) return;
+    var t=this.ctx.currentTime, o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.type=type||"sine"; o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(f1,1),t+dur);
+    g.gain.setValueAtTime(vol||0.12,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t+dur+.02);
+  },
+  noise:function(dur,vol,fFrom,fTo){
+    if (!this.ctx || this.muted) return;
+    var t=this.ctx.currentTime, n=Math.floor(this.ctx.sampleRate*dur);
+    var buf=this.ctx.createBuffer(1,n,this.ctx.sampleRate), d=buf.getChannelData(0);
+    for(var i=0;i<n;i++) d[i]=(Math.random()*2-1)*(1-i/n);
+    var src=this.ctx.createBufferSource(); src.buffer=buf;
+    var f=this.ctx.createBiquadFilter(); f.type="bandpass"; f.Q.value=1.1;
+    f.frequency.setValueAtTime(fFrom,t);
+    f.frequency.exponentialRampToValueAtTime(fTo,t+dur);
+    var g=this.ctx.createGain(); g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(f).connect(g).connect(this.ctx.destination); src.start(t);
+  },
+  jump:function(mass){ this.noise(0.22,0.10,500,1500); this.tone(300,620,0.18,"sine",0.05); },
+  land:function(mass){ this.tone(95-mass*25,38,0.16,"sine",0.16+mass*0.08); this.noise(0.08,0.05,300,120); },
+  blip:function(){ this.tone(880,1320,0.09,"square",0.045); },
+  crash:function(){ this.noise(0.3,0.16,900,140); this.tone(160,45,0.35,"triangle",0.16); },
+  pick:function(){ this.tone(520,780,0.08,"triangle",0.05); }
+};
+
+/* ============================================================
+   Picker
+   ============================================================ */
+var pickerEl=document.getElementById("picker"), gameEl=document.getElementById("game");
+var pCanvas=document.getElementById("pickerCanvas"), pCtx=pCanvas.getContext("2d");
+var nameEl=document.getElementById("dinoName"), descEl=document.getElementById("dinoDesc"),
+    sizeEl=document.getElementById("dinoSize"), stageEl=document.getElementById("stage"),
+    startBtn=document.getElementById("startBtn"), kickerEl=document.getElementById("kicker");
+var dotsEl=document.getElementById("dots");
+var sel = 0;
+
+DINOS.forEach(function(d,i){
+  var b=document.createElement("button");
+  b.className="dot"; b.setAttribute("role","tab");
+  b.setAttribute("aria-label", d.name);
+  b.innerHTML="<i></i>";
+  b.addEventListener("click", function(){ audio.init(); select(i, i>sel?1:-1); });
+  dotsEl.appendChild(b);
+});
+
+function select(i, dir){
+  sel = (i + DINOS.length) % DINOS.length;
+  var d = DINOS[sel];
+  nameEl.textContent = d.name;
+  descEl.textContent = d.desc;
+  sizeEl.textContent = d.size;
+  startBtn.firstChild.textContent = "Run with " + d.name + " ";
+  document.getElementById("statSpeed").style.width  = (d.stats.speed/5*100)+"%";
+  document.getElementById("statJump").style.width   = (d.stats.jump/5*100)+"%";
+  document.getElementById("statWeight").style.width = (d.stats.weight/5*100)+"%";
+  Array.prototype.forEach.call(dotsEl.children, function(dot,j){
+    dot.setAttribute("aria-current", j===sel ? "true" : "false");
+  });
+  audio.pick();
+  if (!reducedMotion && dir){
+    /* slide in with a settle/overshoot; text staggers behind the sprite */
+    stageEl.animate(
+      [{transform:"translateX("+(dir*64)+"px)", opacity:.25},
+       {transform:"translateX(0)", opacity:1}],
+      {duration:480, easing:"cubic-bezier(.2,1.45,.32,1)"});
+    [nameEl, descEl, sizeEl].forEach(function(el,j){
+      el.animate(
+        [{transform:"translateY(14px)", opacity:0},{transform:"translateY(0)", opacity:1}],
+        {duration:420, delay:60+j*70, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards"});
+    });
+  }
+}
+document.getElementById("prevBtn").addEventListener("click", function(){ audio.init(); select(sel-1,-1); });
+document.getElementById("nextBtn").addEventListener("click", function(){ audio.init(); select(sel+1, 1); });
+
+/* swipe on the stage */
+var touchX=null;
+stageEl.addEventListener("touchstart", function(e){ touchX=e.touches[0].clientX; }, {passive:true});
+stageEl.addEventListener("touchend", function(e){
+  if (touchX===null) return;
+  var dx = e.changedTouches[0].clientX - touchX; touchX=null;
+  if (Math.abs(dx) > 42){ audio.init(); select(sel + (dx<0?1:-1), dx<0?1:-1); }
+}, {passive:true});
+
+function drawPicker(t){
+  var W=360, H=240, groundY=206, d=DINOS[sel];
+  pCtx.clearRect(0,0,W,H);
+  /* faint background silhouettes of neighbours */
+  var prev=DINOS[(sel+DINOS.length-1)%DINOS.length], next=DINOS[(sel+1)%DINOS.length];
+  drawDino(pCtx, prev, 52, groundY+4, prev.pickerScale*0.62, {silhouette:true, alpha:0.08});
+  drawDino(pCtx, next, 312, groundY+4, next.pickerScale*0.62, {silhouette:true, alpha:0.08});
+  /* ground line + tufts */
+  pCtx.fillStyle="rgba(30,70,52,.35)"; pCtx.fillRect(28,groundY+6,W-56,3);
+  grassTuft(pCtx, 58, groundY+6, 1.1); grassTuft(pCtx, 300, groundY+6, 1.3);
+  grassTuft(pCtx, 118, groundY+6, .8, "rgba(30,70,52,.35)");
+  grassTuft(pCtx, 248, groundY+6, .9, "rgba(30,70,52,.35)");
+  /* hero: idle breathing, gentle bob, tail sway lagging behind */
+  var bob   = reducedMotion ? 0 : Math.sin(t*1.7)*2.2;
+  var sway  = reducedMotion ? 0 : Math.sin(t*1.7-0.9)*3.2;
+  var breath= reducedMotion ? 0 : (Math.sin(t*1.7-0.4)+1)/2;
+  groundShadow(pCtx, W/2, groundY+2, 62, -bob*2);
+  drawDino(pCtx, d, W/2, groundY+bob, d.pickerScale, {
+    sway:sway, breath:breath, headBob: reducedMotion?0:Math.sin(t*1.7-0.55)*1.6,
+    blink: (t % 3.4) < 0.13
+  });
+}
+
+/* ============================================================
+   Runner
+   ============================================================ */
+var gCanvas=document.getElementById("gameCanvas"), gCtx=gCanvas.getContext("2d");
+var GW=480, GH=320, GROUND=262, DINO_X=78;
+var scoreEl=document.getElementById("scoreEl"), bestEl=document.getElementById("bestEl");
+var overlay=document.getElementById("overlay"), readyPill=document.getElementById("readyPill");
+var best = 0;   /* session best (static page: nothing persisted) */
+
+var G = null;
+function resetGame(){
+  var d=DINOS[sel];
+  G = {
+    state:"ready",            /* ready | running | paused | over */
+    dino:d, t:0, dist:0, speed:255*d.speedMul, score:0, lastMilestone:0,
+    y:0, vy:0, airborne:false, ducking:false, duckAmt:0,
+    phase:0, squash:1, squashV:0, tilt:0,
+    pendingJump:0,            /* anticipation crouch timer */
+    obstacles:[], spawnIn:520, particles:[], dustTimer:0,
+    groundOff:0, hillOff:0, cloudOff:0, deadT:0
+  };
+  scoreEl.textContent="00000";
+  bestEl.textContent="BEST "+pad(best);
+  overlay.hidden=true;
+  readyPill.hidden=false;
+}
+function pad(n){ return ("00000"+Math.floor(n)).slice(-5); }
+
+function showGame(){
+  pickerEl.classList.add("off"); gameEl.classList.add("on");
+  kickerEl.textContent = DINOS[sel].name + " run";
+  resetGame();
+}
+function showPicker(){
+  gameEl.classList.remove("on"); pickerEl.classList.remove("off");
+  kickerEl.textContent = "Choose your dinosaur";
+  if (G) G.state="ready";
+}
+startBtn.addEventListener("click", function(){ audio.init(); showGame(); });
+document.getElementById("backBtn").addEventListener("click", showPicker);
+document.getElementById("changeBtn").addEventListener("click", showPicker);
+document.getElementById("againBtn").addEventListener("click", function(){ audio.init(); resetGame(); startRun(); });
+
+function startRun(){
+  if (!G || G.state==="running") return;
+  G.state="running"; readyPill.hidden=true; overlay.hidden=true;
+}
+function pressJump(){
+  audio.init();
+  if (!G) return;
+  if (G.state==="ready"){ startRun(); }
+  if (G.state!=="running" || G.airborne || G.pendingJump>0) return;
+  /* anticipation: crouch first, heavier dinos wind up longer */
+  G.pendingJump = reducedMotion ? 0.001 : 0.035 + G.dino.mass*0.055;
+  if (reducedMotion) doJump();
+}
+function doJump(){
+  G.vy = -G.dino.jumpVel; G.airborne = true; G.ducking=false;
+  G.squash = 1.10; G.squashV = 2.2;             /* stretch on launch */
+  audio.jump(G.dino.mass);
+  burst(6, 0.6);
+}
+function setDuck(on){
+  if (!G) return;
+  G.ducking = on;
+  document.getElementById("duckBtn").classList.toggle("held", on);
+}
+function togglePause(){
+  if (!G) return;
+  if (G.state==="running"){
+    G.state="paused";
+    document.getElementById("overlayTitle").textContent="Paused";
+    document.getElementById("overlayScore").textContent="";
+    document.getElementById("overlayMsg").textContent="Press P or tap Run again to keep going.";
+    document.getElementById("againBtn").textContent="Resume";
+    overlay.hidden=false;
+  } else if (G.state==="paused"){
+    G.state="running"; overlay.hidden=true;
+    document.getElementById("againBtn").textContent="Run again";
+  }
+}
+document.getElementById("pauseBtn").addEventListener("click", function(){ audio.init(); togglePause(); });
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden && G && G.state==="running") togglePause();
+});
+
+function burst(n, power){
+  if (reducedMotion) return;
+  for(var i=0;i<n;i++){
+    G.particles.push({
+      x:DINO_X-14+Math.random()*26, y:GROUND-2,
+      vx:-40-Math.random()*90*power, vy:-14-Math.random()*46*power,
+      life:0.45+Math.random()*0.35, age:0, s:2+Math.random()*3
+    });
+  }
+}
+
+function spawnObstacle(){
+  var canFly = G.score > 260;
+  if (canFly && Math.random() < 0.30){
+    var low = Math.random() < 0.55;
+    G.obstacles.push({type:"ptero", x:GW+50, cy: low ? GROUND-40 : GROUND-82,
+                      w:46, h:18, flap:Math.random()*6.28, passed:false});
+  } else {
+    var n = 1 + (Math.random()<0.45?1:0) + (Math.random()<0.22?1:0);
+    var h = 30 + Math.random()*14;
+    G.obstacles.push({type:"cactus", x:GW+40, n:n, h:h, w:n*17+6, passed:false,
+                      seed:Math.random()*10});
+  }
+  /* gap scales with speed so it stays fair as things quicken */
+  G.spawnIn = (330 + Math.random()*380) * (G.speed/300);
+}
+
+function gameOver(){
+  G.state="over"; G.deadT=0;
+  audio.crash();
+  burst(14, 1);
+  if (G.score > best) best = G.score;
+  bestEl.textContent="BEST "+pad(best);
+  document.getElementById("overlayTitle").textContent="Game over";
+  document.getElementById("overlayScore").textContent =
+    "SCORE "+pad(G.score)+"   ·   BEST "+pad(best);
+  document.getElementById("overlayMsg").textContent =
+    G.score>=best && G.score>0 ? "New best run for "+G.dino.name+"!"
+                               : G.dino.name+" gave it a good run.";
+  document.getElementById("againBtn").textContent="Run again";
+  /* let the fall settle before the panel slides in */
+  setTimeout(function(){ if (G && G.state==="over") overlay.hidden=false; },
+             reducedMotion?60:520);
+}
+
+function updateGame(dt){
+  if (!G) return;
+  G.t += dt;
+  var d=G.dino;
+
+  /* squash spring — landing squash with follow-through overshoot */
+  var k = 190 - d.mass*55, damp = 13 - d.mass*2.5;
+  G.squashV += ((1-G.squash)*k - G.squashV*damp) * dt;
+  G.squash  += G.squashV * dt;
+
+  /* duck easing */
+  var duckTarget = (G.ducking && !G.airborne) ? 1 : 0;
+  G.duckAmt += (duckTarget-G.duckAmt) * Math.min(1, dt*16);
+
+  if (G.state==="ready"){
+    G.phase += dt*7;                       /* idle trot in place */
+    updateParticles(dt);
+    return;
+  }
+  if (G.state==="over"){
+    G.deadT += dt;
+    if (G.airborne){                       /* fall to the ground */
+      G.vy += 1500*d.gravMul*dt; G.y += G.vy*dt;
+      if (G.y>=0){ G.y=0; G.airborne=false; G.squash=0.8; }
+    }
+    G.tilt += ((reducedMotion?0:0.32)-G.tilt)*Math.min(1,dt*7);
+    updateParticles(dt);
+    return;
+  }
+  if (G.state!=="running") return;
+
+  /* speed ramps up over time */
+  G.speed = Math.min(565*d.speedMul, G.speed + dt*7.5);
+  G.dist += G.speed*dt;
+  G.score = Math.floor(G.dist/26);
+  scoreEl.textContent = pad(G.score);
+  if (G.score >= G.lastMilestone+100){
+    G.lastMilestone += 100; audio.blip();
+    scoreEl.classList.remove("pop"); void scoreEl.offsetWidth;
+    scoreEl.classList.add("pop");
+  }
+  G.groundOff = (G.groundOff + G.speed*dt) % 48;
+  G.hillOff   = (G.hillOff + G.speed*0.22*dt) % 240;
+  G.cloudOff  = (G.cloudOff + G.speed*0.07*dt) % 320;
+
+  /* anticipation crouch, then launch */
+  if (G.pendingJump>0){
+    G.pendingJump -= dt;
+    G.squash += ((1-0.13*d.mass)-G.squash)*Math.min(1,dt*26);
+    if (G.pendingJump<=0) doJump();
+  }
+
+  /* vertical physics; ducking in air = fast fall */
+  if (G.airborne){
+    var g = 1500*d.gravMul * (G.ducking ? 2.6 : 1);
+    G.vy += g*dt; G.y += G.vy*dt;
+    var tiltTarget = reducedMotion?0:Math.max(-0.07, Math.min(0.09, G.vy/5200));
+    G.tilt += (tiltTarget-G.tilt)*Math.min(1,dt*9);
+    if (G.y>=0){
+      G.y=0; G.airborne=false; G.vy=0; G.tilt=0;
+      G.squash = 1 - 0.20*d.mass; G.squashV = -1.2;   /* landing squash */
+      audio.land(d.mass); burst(8+Math.round(d.mass*6), 0.8+d.mass*0.4);
+    }
+  } else {
+    G.tilt += (0-G.tilt)*Math.min(1,dt*10);
+    G.phase += dt * (G.speed/26) * (G.duckAmt>0.5?1.25:1);
+    G.dustTimer -= dt;
+    if (G.dustTimer<=0){ G.dustTimer=0.14; burst(1,0.45); }
+  }
+
+  /* obstacles */
+  G.spawnIn -= G.speed*dt;
+  if (G.spawnIn<=0) spawnObstacle();
+  var i, ob;
+  for(i=G.obstacles.length-1;i>=0;i--){
+    ob=G.obstacles[i];
+    ob.x -= G.speed*dt * (ob.type==="ptero" ? 1.12 : 1);
+    if (ob.type==="ptero") ob.flap += dt*13;
+    if (ob.x < -80) G.obstacles.splice(i,1);
+  }
+
+  /* collision — forgiving boxes */
+  var dw = d.hitW*d.runnerScale, dh = d.h*d.runnerScale*(1-G.duckAmt*0.38);
+  var dLeft=DINO_X-dw/2+4, dRight=DINO_X+dw/2-2;
+  var dBottom=GROUND+G.y, dTop=dBottom-dh+4;
+  for(i=0;i<G.obstacles.length;i++){
+    ob=G.obstacles[i];
+    var oL,oR,oT,oB;
+    if (ob.type==="cactus"){ oL=ob.x+4; oR=ob.x+ob.w-4; oT=GROUND-ob.h+4; oB=GROUND; }
+    else { oL=ob.x-ob.w/2+6; oR=ob.x+ob.w/2-4; oT=ob.cy-ob.h/2+3; oB=ob.cy+ob.h/2-2; }
+    if (dRight>oL && dLeft<oR && dBottom>oT && dTop<oB){ gameOver(); break; }
+  }
+  updateParticles(dt);
+}
+function updateParticles(dt){
+  if (!G) return;
+  for(var i=G.particles.length-1;i>=0;i--){
+    var p=G.particles[i]; p.age+=dt;
+    if (p.age>p.life){ G.particles.splice(i,1); continue; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=190*dt;
+    if (p.y>GROUND-1){ p.y=GROUND-1; p.vy*=-0.25; }
+  }
+}
+
+/* -------- obstacle & scenery drawing -------- */
+function drawCactus(ctx, ob){
+  var greens=["#2f6b45","#35794e","#2a5f3e"];
+  for(var i=0;i<ob.n;i++){
+    var cx=ob.x+10+i*17, h=ob.h*(i===1?0.82:1), col=greens[i%3];
+    ctx.fillStyle=col;
+    ctx.fillRect(cx-5, GROUND-h, 10, h);
+    ctx.fillRect(cx-5, GROUND-h-3, 10, 4);                 /* rounded top, pixel style */
+    ctx.fillRect(cx-12, GROUND-h*0.62, 7, 5);              /* left arm */
+    ctx.fillRect(cx-12, GROUND-h*0.62-9, 5, 10);
+    ctx.fillRect(cx+6, GROUND-h*0.48, 7, 5);               /* right arm */
+    ctx.fillRect(cx+8, GROUND-h*0.48-8, 5, 9);
+    ctx.fillStyle="rgba(245,239,224,.75)";                 /* spines */
+    for(var s=0;s<4;s++) ctx.fillRect(cx-2+(s%2)*4, GROUND-h+6+s*(h/4.4), 1.8, 1.8);
+    if (i===0){ ctx.fillStyle="#d97757"; ctx.fillRect(cx-2.5,GROUND-h-7,5,4); } /* flower */
+  }
+}
+function drawPtero(ctx, ob){
+  var flap=Math.sin(ob.flap), cx=ob.x, cy=ob.cy+Math.sin(ob.flap*0.5)*2;
+  ctx.save(); ctx.translate(cx,cy);
+  var body="#a85d4f", dark="#84463a", wing="#c07a63";
+  /* far wing */
+  ctx.fillStyle=dark;
+  ctx.beginPath(); ctx.moveTo(-2,-2); ctx.lineTo(-20,-6-flap*13); ctx.lineTo(-6,3); ctx.closePath(); ctx.fill();
+  /* body + tail */
+  ctx.fillStyle=body;
+  ctx.beginPath(); ctx.ellipse(0,0,15,6.5,-0.08,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-13,-2); ctx.lineTo(-24,1); ctx.lineTo(-13,4); ctx.closePath(); ctx.fill();
+  /* near wing */
+  ctx.fillStyle=wing;
+  ctx.beginPath(); ctx.moveTo(2,-3); ctx.lineTo(-13,-10-flap*16); ctx.lineTo(8,3); ctx.closePath(); ctx.fill();
+  /* head, crest, beak */
+  ctx.fillStyle=body;
+  ctx.beginPath(); ctx.ellipse(14,-4,7,5.5,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10,-8); ctx.lineTo(2,-16); ctx.lineTo(15,-9); ctx.closePath(); ctx.fillStyle=dark; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(19,-5); ctx.lineTo(34,-2); ctx.lineTo(19,0); ctx.closePath();
+  ctx.fillStyle="#e0b15c"; ctx.fill();
+  ctx.fillStyle="#20301f"; ctx.fillRect(15,-6.5,2.6,2.6);
+  /* trailing legs */
+  ctx.strokeStyle=dark; ctx.lineWidth=2.6; ctx.lineCap="square";
+  ctx.beginPath(); ctx.moveTo(-6,5); ctx.lineTo(-15,9); ctx.stroke();
+  ctx.restore();
+}
+function drawGame(){
+  if (!G) return;
+  var d=G.dino, t=G.t;
+  gCtx.clearRect(0,0,GW,GH);
+  /* sky wash + sun (the one bright spot) */
+  var grad=gCtx.createLinearGradient(0,0,0,GH);
+  grad.addColorStop(0,"#faf3df"); grad.addColorStop(1,"#f3ead2");
+  gCtx.fillStyle=grad; gCtx.fillRect(0,0,GW,GH);
+  gCtx.fillStyle="#eec25e";
+  gCtx.beginPath(); gCtx.arc(424,52,21,0,Math.PI*2); gCtx.fill();
+  gCtx.fillStyle="rgba(238,194,94,.35)";
+  gCtx.beginPath(); gCtx.arc(424,52,29,0,Math.PI*2); gCtx.fill();
+
+  /* blocky clouds, slow parallax */
+  gCtx.fillStyle="rgba(255,252,240,.9)";
+  var clouds=[[40,44],[210,30],[360,66]];
+  for(var c=0;c<clouds.length;c++){
+    var cx=((clouds[c][0]-G.cloudOff)% (GW+140)+(GW+140))%(GW+140)-70, cy=clouds[c][1];
+    gCtx.fillRect(cx,cy,44,10); gCtx.fillRect(cx+8,cy-8,26,9); gCtx.fillRect(cx+30,cy-4,16,6);
+  }
+  /* distant hills + a far-off brachiosaurus silhouette */
+  gCtx.fillStyle="rgba(30,70,52,.10)";
+  for(var hx=-1;hx<4;hx++){
+    var bx=hx*240-G.hillOff;
+    gCtx.beginPath(); gCtx.ellipse(bx+90,GROUND+8,150,58,0,Math.PI,0); gCtx.fill();
+  }
+  var silX = GW - ((G.dist*0.12) % (GW+260)) + 130;
+  drawDino(gCtx, DINOS[4], silX, GROUND+2, 0.55, {silhouette:true, alpha:0.10,
+           phase: G.state==="running" ? t*2.2 : null});
+  gCtx.fillStyle="rgba(30,70,52,.16)";
+  for(var h2=-1;h2<4;h2++){
+    var bx2=h2*240-(G.hillOff*1.7%240);
+    gCtx.beginPath(); gCtx.ellipse(bx2+170,GROUND+10,120,36,0,Math.PI,0); gCtx.fill();
+  }
+
+  /* ground */
+  gCtx.fillStyle=INK; gCtx.fillRect(0,GROUND+4,GW,3);
+  gCtx.fillStyle="rgba(30,70,52,.4)";
+  for(var gx=-G.groundOff; gx<GW; gx+=48){
+    gCtx.fillRect(gx+6,GROUND+13,14,3);
+    gCtx.fillRect(gx+30,GROUND+22,8,3);
+  }
+  for(var gt=-((G.dist*1)%170); gt<GW; gt+=170) grassTuft(gCtx, gt+40, GROUND+4, .9);
+
+  /* obstacles */
+  G.obstacles.forEach(function(ob){
+    if (ob.type==="cactus") drawCactus(gCtx, ob); else drawPtero(gCtx, ob);
+  });
+
+  /* dust */
+  G.particles.forEach(function(p){
+    gCtx.globalAlpha = 0.35*(1-p.age/p.life);
+    gCtx.fillStyle="#b39b6d";
+    gCtx.fillRect(p.x, p.y-p.s, p.s, p.s);
+  });
+  gCtx.globalAlpha=1;
+
+  /* the runner */
+  groundShadow(gCtx, DINO_X, GROUND+2, 40*d.runnerScale, -G.y);
+  var sway = reducedMotion?0:Math.sin(G.phase-1.1)*3.4;
+  if (G.state==="ready") sway = reducedMotion?0:Math.sin(t*2-0.9)*3;
+  drawDino(gCtx, d, DINO_X, GROUND+G.y, d.runnerScale, {
+    phase: G.airborne ? null : G.phase,
+    airborne: G.airborne, duck: G.duckAmt,
+    squashY: G.squash, squashX: 1+(1-G.squash)*0.55,
+    tilt: G.tilt, sway: sway,
+    headBob: reducedMotion?0:Math.sin(G.phase-0.6)*1.5,
+    blink: (t % 3.4) < 0.13, dead: G.state==="over"
+  });
+}
+
+/* ============================================================
+   Input
+   ============================================================ */
+function inGame(){ return gameEl.classList.contains("on"); }
+window.addEventListener("keydown", function(e){
+  if (e.repeat && e.code!=="ArrowDown") { if(["Space","ArrowUp","ArrowDown"].indexOf(e.code)>=0) e.preventDefault(); return; }
+  if (!inGame()){
+    if (e.code==="ArrowLeft"){ audio.init(); select(sel-1,-1); }
+    else if (e.code==="ArrowRight"){ audio.init(); select(sel+1,1); }
+    else if (e.code==="Enter" || e.code==="Space"){ e.preventDefault(); audio.init(); showGame(); }
+    return;
+  }
+  if (e.code==="Space" || e.code==="ArrowUp" || e.code==="KeyW"){
+    e.preventDefault();
+    if (G && G.state==="over" && !overlay.hidden){ resetGame(); startRun(); return; }
+    if (G && G.state==="paused"){ togglePause(); return; }
+    pressJump();
+  } else if (e.code==="ArrowDown" || e.code==="KeyS"){
+    e.preventDefault(); audio.init(); setDuck(true);
+  } else if (e.code==="KeyP"){ togglePause(); }
+  else if (e.code==="Escape"){ showPicker(); }
+  else if (e.code==="Enter" && G && G.state==="over" && !overlay.hidden){ resetGame(); startRun(); }
+});
+window.addEventListener("keyup", function(e){
+  if (e.code==="ArrowDown" || e.code==="KeyS") setDuck(false);
+});
+
+/* canvas tap = jump; swipe down = duck / fast-fall */
+var gTouchY=null;
+gCanvas.addEventListener("pointerdown", function(e){
+  gTouchY=e.clientY;
+  if (G && G.state==="over") return;
+  if (G && G.state==="paused") return;
+  pressJump();
+});
+gCanvas.addEventListener("pointermove", function(e){
+  if (gTouchY!==null && e.clientY-gTouchY>34) setDuck(true);
+});
+["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+  gCanvas.addEventListener(ev, function(){ gTouchY=null; setDuck(false); });
+});
+
+/* on-screen buttons */
+var jumpBtn=document.getElementById("jumpBtn"), duckBtn=document.getElementById("duckBtn");
+jumpBtn.addEventListener("pointerdown", function(e){
+  e.preventDefault(); jumpBtn.classList.add("held");
+  if (G && G.state==="over" && !overlay.hidden){ resetGame(); startRun(); return; }
+  pressJump();
+});
+["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+  jumpBtn.addEventListener(ev, function(){ jumpBtn.classList.remove("held"); });
+  duckBtn.addEventListener(ev, function(){ setDuck(false); });
+});
+duckBtn.addEventListener("pointerdown", function(e){ e.preventDefault(); audio.init(); setDuck(true); });
+duckBtn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+jumpBtn.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+/* mute */
+var muteBtn=document.getElementById("muteBtn");
+muteBtn.addEventListener("click", function(){
+  audio.init(); audio.muted=!audio.muted;
+  document.getElementById("soundWaves").style.display = audio.muted?"none":"";
+  document.getElementById("soundOff").style.display = audio.muted?"":"none";
+  muteBtn.setAttribute("aria-label", audio.muted?"Unmute sound":"Mute sound");
+  muteBtn.setAttribute("aria-pressed", audio.muted?"true":"false");
+});
+
+/* ============================================================
+   Main loop — one rAF drives picker idle + game.
+   ============================================================ */
+var lastTs=performance.now();
+function frame(ts){
+  var dt=Math.min(0.033,(ts-lastTs)/1000); lastTs=ts;
+  var t=ts/1000;
+  if (inGame()){ updateGame(dt); drawGame(); }
+  else drawPicker(t);
+  requestAnimationFrame(frame);
+}
+select(0,0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
