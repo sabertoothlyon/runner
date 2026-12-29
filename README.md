@@ -7,3 +7,5 @@ A Chrome-dinosaur-style runner with six playable dinosaurs whose stats affect th
 - High score kept between runs
 
 Live: https://sabertoothlyon.github.io/runner/
+
+Themes: pick Original, Pirate, Vice Sunset, or Vessel Ops from the Theme menu at the top (saved between visits).
