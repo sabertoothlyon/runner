@@ -1,1 +1,9 @@
-# runner
+# Dinosaur Game
+
+A Chrome-dinosaur-style runner with six playable dinosaurs whose stats affect the run.
+
+- Swipe or arrow keys to browse, Enter to run
+- Tap, click, or Space to jump; duck to get low
+- High score kept between runs
+
+Live: https://sabertoothlyon.github.io/runner/
