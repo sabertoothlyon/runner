@@ -1,3 +1,4 @@
+![Dinosaur Game](https://raw.githubusercontent.com/sabertoothlyon/portfolio/master/images/runner.jpg)
 # Dinosaur Game
 
 A Chrome-dinosaur-style runner with six playable dinosaurs whose stats affect the run.
